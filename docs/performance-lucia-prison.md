@@ -158,3 +158,25 @@ AlchemistVI v2证明这台A770/Win10机器的真实帧上限**至少可以到19.
 最终新增**AlchemistVI v2 RTgi稳定性能预设（关闭FG）**：连续3/3次全新启动、共225秒验证，真实均值20.26–20.53、中位21、稳态20.42–20.63、draws约2990–3010；无管线等待/设备故障。比T63的14.76–14.91真实帧高约36–38%。它没有生成帧，显示帧率等于约20.3；若优先真实帧/输入响应且能接受20fps显示，这是当前最好；若要60–80显示平滑度，FG-on仍只算实验/不能长期推荐。
 
 可复现封装在隔离目录：`F:\AlchemistVI-v2\AlchemistVI-v2-win64\run_a770_stable_nofg.cmd`（内部调用测试过的`run_stable_test.cmd`，设置skip4与独立profile）；需由启动器将进程P核亲和设为`0xFFF`。配置记录：`F:\V20-Alchemist\analysis\deliverables\alchemistvi_v2_a770_stable_nofg.json`。边界：这是多个75秒冷启动复验，不是数小时全流程soak；官方V20/Dec23及T63、T72保存不动。
+
+### 再推进：FG2x修回复验，3x/4x仍不稳定
+
+针对“FG很重要、能否再修”，继续从运行中动态编译与FG压力入手：
+
+- 对齐R8/R14/R18等FG挂起日志：崩溃前最后600行分别有92/96/96条运行中创建管线记录；noFG三轮0故障。相关性明确，但DRED关闭的挂起不能100%归因于编译。
+- 新隔离启动器`run_stable_fg_pipefix_test.cmd`恢复`LARP_KEEP_DRAWN_PIPELINES=1`（保留先前请求的图形管线；首次运行日志显示常驻1816条）、`LARP_KEEP_WORLD_LOAD=1`、`LARP_PRELOAD_THREADS=1`（动态编译串行），另保留mesh-rest Bind、Intel mesh拒建列表与skip4。
+- **FG4x＋管线修复**：R23完整75s但有一次1127ms首次mesh/pixel等待，avg19.69；R24 clean avg19.61/steady19.38/waits0；R25 clean avg19.37/steady19.15/waits0；**R26第4次38.9s `0x887A0006`**。因此4x仍不稳定。
+- **FG3x＋管线修复**：R31在46.0s `0x887A0006`，仍不稳定。
+- **FG2x＋管线修复：5/5个全新进程均完整75秒、无设备丢失**：
+
+| 轮次 | 真实均值 | 中位 | 稳态 | min–max | 备注 |
+|---|---:|---:|---:|---:|---|
+| R27 | 20.32 | 20 | 20.51 | 11–26 | 最低仅在最初启动样本 |
+| R28 | 20.58 | 21 | 20.45 | 14–26 | waits0 faults0 |
+| R29 | 19.28 | 19 | 18.93 | 0–25 | t26.5s三个未缓存compute 422ae0b8…/41217059…/043df98b…串行编译造成一次卡顿，之后已缓存 |
+| R30 | 20.57 | 21 | 20.68 | 9–26 | 最低仅启动样本；waits0 faults0 |
+| R32 | **20.85** | **21** | **20.61** | **15–26** | waits0 faults0 |
+
+FG2x日志每轮稳态`shown/frame=2.00, failed=0`，生成显示约**40–42fps**；真实帧20.3–20.9，甚至略高于FG4成功轮。**结论：FG2x是已修复且可重复的稳定带FG档位；FG3x/FG4x仍会随机挂起，未攻克。** R29说明串行编译对稳定性有取舍但会放大首次未缓存管线的卡顿，缓存补齐后的R30/R32干净。五次都只覆盖固定序章窗口（合计375秒），不是小时级全流程soak。
+
+首选带FG封装：`run_a770_stable_fg2x.cmd`；完整证据：`F:\V20-Alchemist\analysis\deliverables\alchemistvi_v2_a770_stable_fg2x.json`。若更重视绝对稳定保底，noFG版本仍在；若需要60–80显示帧，当前仍只有不稳定的3x/4x候选，不能作为长期预设。
