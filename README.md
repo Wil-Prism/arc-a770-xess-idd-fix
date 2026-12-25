@@ -80,6 +80,7 @@ Get-PnpDevice -Class Display |
 
 - [`docs/bf6-xess-case.md`](docs/bf6-xess-case.md)：2026-10 首次在《战地6》中复现并验证的经过。
 - [`docs/larp-v20-case.md`](docs/larp-v20-case.md)：2026-12-25/26 在 larp-on-arc V20 上的独立复现、对照试验和根因确认。
+- [`docs/performance-lucia-prison.md`](docs/performance-lucia-prison.md)：序章「露西亚在监狱」固定75秒场景的A770性能实测、完整轮次表、失败路径及最终可重复预设。
 - [`scripts/Disable-VirtualDisplays.ps1`](scripts/Disable-VirtualDisplays.ps1)：动态禁用所有已启用虚拟显示适配器。
 - [`scripts/Enable-VirtualDisplays.ps1`](scripts/Enable-VirtualDisplays.ps1)：回滚。
 - [`scripts/Install-AutoDisableTask.ps1`](scripts/Install-AutoDisableTask.ps1)：安装开机/登录/每5分钟抑制任务。
@@ -89,4 +90,3 @@ Get-PnpDevice -Class Display |
 - 仓库只有技术记录和脚本，不含账号令牌、原始用户日志、机器用户名、截图或游戏文件。
 - 脚本只改变 `ROOT\DISPLAY\*` 虚拟 PnP 显示设备的启用状态；不修改 Intel GPU 驱动、不触碰游戏文件、反作弊或网络配置。
 - 若正通过 ToDesk/UU 的虚拟屏远程连接本机，禁用该虚拟屏可能中断当前远程画面；应在物理机旁操作，或确保普通物理屏远控可用。
-
