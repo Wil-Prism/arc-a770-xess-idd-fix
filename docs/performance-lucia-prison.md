@@ -136,3 +136,25 @@
 ### 结论
 
 AlchemistVI v2证明这台A770/Win10机器的真实帧上限**至少可以到19.5–20fps**，生成显示约78–80fps，优于我们官方/Dec23 RT Off稳定预设的14.8–14.9/59fps约32%。但多次独立重启中仍有2次GPU挂起以及少量实时管线加载卡顿；RT Off又只有12.65fps。因此它目前是**性能上限实验候选，不是稳定推荐预设**：T63/T66保持最大稳定性能，T72保持用户认可的均衡预设。若继续研究该fork，需要逐场景把缓存补齐并定位/剔除导致随机挂起的具体RT-Lite管线，不能把一次冷进程的好成绩当作长期稳定。
+
+### 后续：源码防护＋关闭FG得到三次连续稳定的新性能预设
+
+下载AlchemistVI v2公开源码包（解包顶层`Lebrontosaur-AlchemistVI-19377ab`）核对发现，随附启动器为A750省开销明确设了`MESH_REST=0`与`LARP_INTEL_MESH_SKIP=0`，而源码/Intel说明记载Arc Alchemist在mesh管线保持绑定后执行其他工作可能`0x887A0006`，恢复rest/mesh-skip可防护。另查本机`TdrDelay=60`、`TdrDdiDelay=60`已高于默认值，不是Windows 2秒超时。
+
+测试矩阵（均为全新AlchemistVI进程，四hash通过子进程launch行核实，75秒自动窗口）：
+
+| 轮次 | 配置变化 | 真实均值/稳态/min–max | 结果 |
+|---|---|---|---|
+| R14 | 原启动器＋skip4，无rest/skip防护 | 前16.3秒avg约19.5 | 16.3秒退出，`0x887A0006`，失败 |
+| R15 | 加`--dred`抓面包屑 | 11.12 / 10.9，min8 | DRED显著放慢并改变时序，75秒没复现挂起、无可用面包屑；不作性能成绩 |
+| R16 | `run_stable_test.cmd`：恢复`MESH_REST=1`(Bind)＋`LARP_INTEL_MESH_SKIP=1`，仍FG4x | **19.87 / 19.87，14–25** | 完整75秒，fault0 waits0；日志显示最高约60次rest bind/帧，并拒建已知危险mesh `0c6c5a3a58e6616b`；性能未掉 |
+| R17 | 同上，独立新进程 | **20.03 / 19.87，12–26** | 完整75秒，fault0 waits0 |
+| R18 | 同上，独立新进程 | 前45.8秒avg19.79 | **45.8秒`0x887A0006`退出**，证明FG4x下防护仍不足 |
+| R19 | 更强`MESH_REST=draw`＋`MESH_REST_DIRECT=1`＋`MESH_FENCE=1`，FG4x | 15.24 / 14.91，8–22 | 完整75秒，但dummy draw/每次屏障代价约5fps，失去意义 |
+| **R20** | **Bind防护＋skip4＋`--no-fg`关闭FG** | **20.52 / 20.57，14–24** | **完整75秒，fault0 waits0** |
+| **R21** | 同上，独立新进程 | **20.26 / 20.42，13–25** | **完整75秒，fault0 waits0** |
+| **R22** | 同上，独立新进程 | **20.53 / 20.63，14–26** | **完整75秒，fault0 waits0** |
+
+最终新增**AlchemistVI v2 RTgi稳定性能预设（关闭FG）**：连续3/3次全新启动、共225秒验证，真实均值20.26–20.53、中位21、稳态20.42–20.63、draws约2990–3010；无管线等待/设备故障。比T63的14.76–14.91真实帧高约36–38%。它没有生成帧，显示帧率等于约20.3；若优先真实帧/输入响应且能接受20fps显示，这是当前最好；若要60–80显示平滑度，FG-on仍只算实验/不能长期推荐。
+
+可复现封装在隔离目录：`F:\AlchemistVI-v2\AlchemistVI-v2-win64\run_a770_stable_nofg.cmd`（内部调用测试过的`run_stable_test.cmd`，设置skip4与独立profile）；需由启动器将进程P核亲和设为`0xFFF`。配置记录：`F:\V20-Alchemist\analysis\deliverables\alchemistvi_v2_a770_stable_nofg.json`。边界：这是多个75秒冷启动复验，不是数小时全流程soak；官方V20/Dec23及T63、T72保存不动。
