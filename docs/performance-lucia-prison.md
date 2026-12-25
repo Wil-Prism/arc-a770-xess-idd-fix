@@ -89,3 +89,14 @@
 - `seeo-branch`仍为`a5c2561`；`main`最新仅README；`arc-cointosser`新增的是独立预研代码，明确未在Arc测试、要求Win11，不适用本机Win10。
 - Arc VI Launcher最新仍为v0.4.1；AlchemistVI最新release仍为v2，没有新二进制。
 - AlchemistVI issue #4 下出现要求`iex (irm …)`的可疑评论，属于下载执行诱饵，不执行、不引用为技术证据。
+
+### 上游 #19 RT-Lite 四管线修补的隔离复测
+
+上游#19作者使用A77016GB、i5-13400、Win11，提出RT Lite (`LARP_RT=gi`) 下丢弃四个触发设备丢失/挂起的compute管线，报告约20–25真实fps。V20源码已有通用`LARP_SKIP_PIPELINES`，因此无需重建即可等价试验。使用官方V20原件并设置 `LARP_ALIAS_SHARE=0`，跳过 `1e1d0a4971e46f74,b74ef432b1989b12,e75ab410050ae3e0,b6df66af105d8b2d`。
+
+| 轮次 | 配置 | 真实均值/中位/稳态 | 稳定性 | 判定 |
+|---|---|---:|---|---|
+| T71 | RT Lite＋跳过4管线，默认workers/优先级，XeSS Quality＋FG2x | 12.18 / 12 / 12.00 | 75秒完整，设备丢失0，FG失败0 | 修补确实可行且比本机官方V20 RT0 Quality 7.62高，但低于现有RT0调优14.91 |
+| T72 | T71叠加8 workers、P核`0xFFF`、XeSS Ultra Performance0.33、FG4x | 12.76 / 12 / 12.44 | 75秒完整，设备丢失0 | RT Lite额外GPU成本仍大于删除管线收益，不采用 |
+
+结论：#19修补在当前Windows10/DDR4/13490F机器上能稳定运行同一75秒窗口，但没有支持把它当作比RT0更快的方案。作者的20–25fps属于不同系统/内存条件，可能还包含不同场景或RT GI质量收益；本机实测只得到12–13真实fps且带视觉caveat，因此最终预设仍为T63/T66的RT0方案。
