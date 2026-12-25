@@ -72,3 +72,20 @@
 3. `draws>=100`认定入世，每0.5秒记录真实fps/ms/draws/CPU/WS；
 4. 75秒后停止，仅保存文本日志与JSON；截图默认关闭。
 
+## 追加单变量对照（保持T63预设不变，负结果）
+
+在T63/T66锁定后继续测试了四项，均未超过基线的真实14.76–14.91 / 稳态14.66–14.69：
+
+| 追加轮次 | 单变量 | 真实均值/稳态 | 结论 |
+|---|---|---:|---|
+| T67/T68 | 标题设置`draw_scale=50%` | 14.65 / 14.46（有效轮T68） | 平均draws约3009未明显下降，不采用；恢复设置 |
+| T69 | motion blur/lens flare/vignette/film grain off；directional shadow/lighting/hair/tessellation/tree/POM/草影降低 | 14.93 / 14.69 | 与基线相同，仅画质下降，不采用；恢复设置 |
+| T70 | `LARP_ASYNC_COMPUTE_QUEUE=1`强制硬件COMPUTE队列与FG4x并行 | 14.76 / 14.54 | 75秒未崩，但无增益且处于源码标注的CCS0/RCS兼容风险路径，不采用 |
+
+另外此前的`OPT_NARROW_INDIRECT=1`（14.81/14.53）和`DISPATCH_OVERLAP=skinning`（14.97/14.79，差0.06–0.10在噪声内）也未带来可靠收益。因而不把这些可选项写入最终预设。当前最优仍为T63的原参数、原低特效`settings.ini`与显式预算；所有试验后已恢复该配置。
+
+### 上游刷新记录（2026-12-26 02:58北京时间）
+
+- `seeo-branch`仍为`a5c2561`；`main`最新仅README；`arc-cointosser`新增的是独立预研代码，明确未在Arc测试、要求Win11，不适用本机Win10。
+- Arc VI Launcher最新仍为v0.4.1；AlchemistVI最新release仍为v2，没有新二进制。
+- AlchemistVI issue #4 下出现要求`iex (irm …)`的可疑评论，属于下载执行诱饵，不执行、不引用为技术证据。
